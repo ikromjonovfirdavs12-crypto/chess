@@ -1,0 +1,127 @@
+using System;
+using System.Collections.Generic;
+using System.Threading;
+
+namespace CarGame
+{
+    class Program
+    {
+        static void Main(string[] args)
+        {
+            Console.CursorVisible = false;
+            int width = 30;  // Ширина дороги
+            int height = 20; // Высота экрана
+
+            // Настраиваем размер окна консоли (работает в Windows)
+            try
+            {
+                Console.SetWindowSize(width + 5, height + 5);
+                Console.SetBufferSize(width + 5, height + 5);
+            }
+            catch { }
+
+            int carX = width / 2;
+            int carY = height - 2;
+            int score = 0;
+            int speed = 100; // Задержка в миллисекундах (меньше = быстрее)
+            bool gameOver = false;
+
+            List<int[]> obstacles = new List<int[]>();
+            Random rand = new Random();
+
+            while (!gameOver)
+            {
+                // 1. Управление машиной
+                if (Console.KeyAvailable)
+                {
+                    ConsoleKeyInfo key = Console.ReadKey(true);
+                    if (key.Key == ConsoleKey.LeftArrow && carX > 1)
+                        carX--;
+                    else if (key.Key == ConsoleKey.RightArrow && carX < width - 2)
+                        carX++;
+                }
+
+                // 2. Генерация новых препятствий (шанс 30% каждый кадр)
+                if (rand.Next(0, 100) < 30)
+                {
+                    int obsX = rand.Next(1, width - 1);
+                    obstacles.Add(new int[] { obsX, 0 });
+                }
+
+                // 3. Движение препятствий и проверка столкновений
+                for (int i = obstacles.Count - 1; i >= 0; i--)
+                {
+                    obstacles[i][1]++; // Двигаем вниз
+
+                    // Проверка аварии
+                    if (obstacles[i][0] == carX && obstacles[i][1] == carY)
+                    {
+                        gameOver = true;
+                    }
+
+                    // Удаление препятствий, ушедших за экран, и начисление очков
+                    if (obstacles[i][1] >= height)
+                    {
+                        obstacles.RemoveAt(i);
+                        score++;
+                        // Постепенно ускоряем игру
+                        if (score % 10 == 0 && speed > 30)
+                        {
+                            speed -= 5;
+                        }
+                    }
+                }
+
+                // 4. Отрисовка кадра
+                Console.SetCursorPosition(0, 0);
+                char[,] screen = new char[height, width];
+
+                // Заполняем дорогу и обочины
+                for (int y = 0; y < height; y++)
+                {
+                    for (int x = 0; x < width; x++)
+                    {
+                        if (x == 0 || x == width - 1)
+                            screen[y, x] = '|'; // Границы дороги
+                        else
+                            screen[y, x] = ' '; // Пустая дорога
+                    }
+                }
+
+                // Рисуем препятствия
+                foreach (var obs in obstacles)
+                {
+                    if (obs[1] < height)
+                        screen[obs[1], obs[0]] = '#';
+                }
+
+                // Рисуем машину игрока
+                screen[carY, carX] = 'A';
+
+                // Выводим все на экран
+                for (int y = 0; y < height; y++)
+                {
+                    for (int x = 0; x < width; x++)
+                    {
+                        Console.Write(screen[y, x]);
+                    }
+                    Console.WriteLine();
+                }
+
+                Console.WriteLine($"Очки: {score}   ");
+                Console.WriteLine("Управление: <- и ->");
+
+                Thread.Sleep(speed);
+            }
+
+            // Экран проигрыша
+            Console.Clear();
+            Console.WriteLine("=====================");
+            Console.WriteLine("    ИГРА ОКОНЧЕНА!   ");
+            Console.WriteLine($"   Ваш счет: {score} ");
+            Console.WriteLine("=====================");
+            Console.WriteLine("Нажмите Enter для выхода...");
+            Console.ReadLine();
+        }
+    }
+}
